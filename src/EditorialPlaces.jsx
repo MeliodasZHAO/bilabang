@@ -43,18 +43,19 @@ function StopDetail({ place, close, onError }) {
   const permalink = new URL(stopUrl(place), location.origin).href;
   const story = featuredStops.find(item => item.id === place.id)?.story;
   const film = films.find(item => item.placeId === place.id);
+  const accessNote = place.access?.replace(/^依据位置描述“[^”]*”评估寻找难度。(?:未实测路线；)?/, '');
   useEffect(() => {
     const modal = dialog.current;
     modal.showModal();
     return () => modal.close();
   }, []);
 
-  async function copyLink() {
+  async function copyText(value, message) {
     try {
-      await navigator.clipboard.writeText(permalink);
-      setCopied('地点链接已复制');
+      await navigator.clipboard.writeText(value);
+      setCopied({ message });
     } catch {
-      setCopied('请复制下方链接');
+      setCopied({ message: '请选中下方文字后复制', value });
     }
   }
 
@@ -69,12 +70,12 @@ function StopDetail({ place, close, onError }) {
         <h2 id="ed-detail-title">{place.name}</h2>
         <p>{story || place.feature}</p>
         <div className="ed-visit">
-          <div><h3>具体位置</h3><p>{place.address}</p></div>
-          <div><h3>到访提示</h3><p>{place.access}</p></div>
+          <div><h3>位置</h3><p>{place.address}</p><button className="ed-copy-address" onClick={() => copyText(place.address, '位置已复制')}>复制位置</button></div>
+          {accessNote && <div><h3>到访提示</h3><p>{accessNote}</p></div>}
         </div>
         <div className="ed-detail-score">
           <strong>{place.editorial.score}<small> / 100</small></strong>
-          <span>编辑推荐分<small>依据公开资料评估，非到访者评分</small></span>
+          <span>编辑推荐分<small>依据公开资料评估</small></span>
         </div>
         <div className="ed-bars">{dimensions.map(([dimension, label, max], index) =>
           <ScoreBar key={dimension} {...{ place, dimension, index, label, max }} />
@@ -83,11 +84,13 @@ function StopDetail({ place, close, onError }) {
           {film && <a href={`/?film=${film.id}#discovery-feed`}>看这处的实拍短片 <ArrowUpRight size={14} /></a>}
           <a href={place.sourceUrl} target="_blank" rel="noopener noreferrer">项目原文 <ArrowUpRight size={14} /></a>
           <Credit place={place} />
-          <button onClick={copyLink}><LinkSimple size={16} /> 复制地点链接</button>
+          <button onClick={() => copyText(permalink, '地点链接已复制')}><LinkSimple size={16} /> 复制地点链接</button>
         </div>
-        <p className="ed-detail-source">{place.publisher} · 资料日期 {place.publishedAt || '原文未注明'}。现场开放情况请在出发前核对。</p>
-        <p className="ed-detail-source">{place.media.licenseLabel}</p>
-        {copied && <p role="status">{copied}{copied.startsWith('请') && <input aria-label="地点分享链接" readOnly value={permalink} onFocus={event => event.target.select()} />}</p>}
+        <details className="ed-source-notes"><summary>资料与图片说明</summary>
+          <p>{place.publisher} · 资料日期 {place.publishedAt || '原文未注明'}</p>
+          <p>{place.media.licenseLabel}</p>
+        </details>
+        {copied && <p role="status">{copied.message}{copied.value && <input aria-label="复制内容" readOnly value={copied.value} onFocus={event => event.target.select()} />}</p>}
       </div>
     </div>
   </dialog>;
@@ -103,13 +106,12 @@ function RankingCard({ place, linkHandler, onError }) {
       <span className="ed-photo-open"><ArrowUpRight size={18} /></span>
     </a>
     <div className="ed-card-body">
-      <div className="ed-card-meta">{place.province} / {place.category}</div>
       <div className="ed-card-title">
         <h3><a href={href} onClick={event => linkHandler(event, place)}>{place.name}</a></h3>
-        <div className="ed-total"><b>{place.editorial.score}</b><span>编辑分 / 100</span></div>
+        <div className="ed-total" aria-label={`编辑分 ${place.editorial.score} / 100`}><b>{place.editorial.score}</b><span>分</span></div>
       </div>
       <p className="ed-feature">{place.feature}</p>
-      <div className="ed-photo-credit"><Credit place={place} /></div>
+      <div className="ed-photo-credit"><span>{place.category}</span><Credit place={place} /></div>
     </div>
   </article>;
 }
@@ -195,11 +197,9 @@ export default function EditorialPlaces() {
     {reviewMode && <p className="ed-review-note">本地审阅版</p>}
     <section className="ed-hero" aria-labelledby="ed-title">
       <div>
-        <p className="ed-eyebrow">一城一厕 / 编辑推荐</p>
-        <h1 id="ed-title">全国 <em>{cityRanking.length}</em> 城<br />厕所推荐榜</h1>
-        <p className="ed-lead">每城选一处。看建筑实拍、查到访位置，<br />再看看你的城市排在哪里。</p>
-        <a className="edition-primary" href="#city-leaderboard">看城市榜单 <ArrowDown size={18} /></a>
-        <div className="ed-hero-stats"><span><b>{ranked.length}</b> 城上榜</span><span><b>{records.length}</b> 处有图地点</span></div>
+        <h1 id="ed-title"><span>全国 <em>{cityRanking.length}</em> 城</span><span>厕所推荐榜</span></h1>
+        <p className="ed-lead">每城选一处，可以看实拍、比评分、查位置。</p>
+        <a className="edition-primary" href="#city-leaderboard">查看排名 <ArrowDown size={18} /></a>
       </div>
       {cover && <figure className="ed-cover">
         <a href={stopUrl(cover)} onClick={event => openStop(event, cover)} className="ed-hero-photo">
@@ -212,9 +212,9 @@ export default function EditorialPlaces() {
 
     <section className="ed-board" ref={board} id="city-leaderboard" aria-labelledby="ed-board-title">
       <div className="ed-board-heading">
-        <div><h2 id="ed-board-title">{filters.scope === 'all' ? '全部有图地点' : '城市榜单'}</h2><p>编辑推荐分 / 100 · 资料整理于 {editorialDate}</p></div>
+        <h2 id="ed-board-title">{filters.scope === 'all' ? '全部有图地点' : '城市榜单'}</h2>
         <div className="ed-view-switch" role="group" aria-label="榜单视图">
-          <button aria-pressed={layout === 'cards'} onClick={() => setLayout('cards')}><GridFour size={17} /> 实拍卡片</button>
+          <button aria-pressed={layout === 'cards'} onClick={() => setLayout('cards')}><GridFour size={17} /> 看实拍</button>
           <button aria-pressed={layout === 'table'} onClick={() => setLayout('table')}><ListBullets size={17} /> 评分对比</button>
         </div>
       </div>
@@ -236,29 +236,28 @@ export default function EditorialPlaces() {
         </select>
       </div>
       <div className="ed-results">
-        <span aria-live="polite">找到 <b>{filtered.length}</b> 处 · {new Set(filtered.map(place => place.city)).size} 城{pages > 1 && ` · 第 ${current} / ${pages} 页`}</span>
+        <span aria-live="polite"><b>{filtered.length}</b> 处地点 · 编辑分满分 100</span>
         <details className="ed-method">
           <summary>分数怎么算？</summary>
-          <p>根据公开资料，按设计 35、景观 30、到访 20、资料 15 分评估。每城最多一处。卫生、气味与排队留给实际到访者评价。</p>
+          <p>设计 35 分、景观 30 分、到访 20 分、资料 15 分。依据截至 {editorialDate} 的公开资料。用户到访评分在用户评分榜展示。</p>
         </details>
       </div>
       {!visible.length ? <div className="ed-empty" role="status"><h3>没有符合条件的地点</h3>
         <button onClick={() => { setQuery(''); updateFilters({ ...filters, city: '' }); }}>清除筛选</button>
       </div> : layout === 'cards' ? <div className="ed-cards">
         {visible.map(place => <RankingCard key={place.id} place={place} linkHandler={openStop} onError={onError} />)}
-      </div> : <div className="ed-table-scroll" tabIndex={0} role="region" aria-label="带实拍的评分对比表">
-        <table className="ed-table">
-          <caption>城市排名与分项评分</caption>
-          <thead><tr>
-            <th scope="col">排名</th><th scope="col">实拍 / 地点</th>
-            <th scope="col" aria-sort={sort === 'score' ? 'descending' : 'none'}><button onClick={() => changeSort('score')}>综合分 <small>/ 100</small></button></th>
-            {dimensions.map(([key, label, max]) => <th scope="col" key={key} aria-sort={sort === key ? 'descending' : 'none'}><button onClick={() => changeSort(key)}>{label}<small>/ {max}</small></button></th>)}
+      </div> : <div className="ed-table-scroll">
+        <table className="ed-table" role="table" aria-label="城市排名与分项评分">
+          <thead role="rowgroup"><tr role="row">
+            <th role="columnheader" scope="col">排名</th><th role="columnheader" scope="col">地点</th>
+            <th role="columnheader" scope="col" aria-sort={sort === 'score' ? 'descending' : 'none'}>综合分</th>
+            {dimensions.map(([key, label]) => <th role="columnheader" scope="col" key={key} aria-sort={sort === key ? 'descending' : 'none'}>{label}</th>)}
           </tr></thead>
-          <tbody>{visible.map(place => <tr key={place.id}>
-            <td className="ed-table-rank">{rankLabel(place.rank)}</td>
-            <td><a className="ed-table-place" href={stopUrl(place)} onClick={event => openStop(event, place)}><Photo place={place} onError={onError} /><span><b>{place.name}</b><small>{place.displayCity} · {place.category}</small></span></a></td>
-            <td><strong className="ed-table-total">{place.editorial.score}</strong></td>
-            {dimensions.map(([dimension, label, max], index) => <td key={dimension}><ScoreBar {...{ place, dimension, index, label, max }} showLabel={false} /></td>)}
+          <tbody role="rowgroup">{visible.map(place => <tr role="row" key={place.id}>
+            <td role="cell" className="ed-table-rank">{rankLabel(place.rank)}</td>
+            <td role="cell" className="ed-table-location"><a className="ed-table-place" href={stopUrl(place)} onClick={event => openStop(event, place)}><Photo place={place} onError={onError} /><span><small>{place.displayCity}</small><b>{place.name}</b></span></a></td>
+            <td role="cell" className="ed-table-overall"><strong className="ed-table-total">{place.editorial.score}</strong></td>
+            {dimensions.map(([dimension, label, max], index) => <td role="cell" className="ed-table-axis" key={dimension}><span className="ed-mobile-label" aria-hidden="true">{label}</span><ScoreBar {...{ place, dimension, index, label, max }} showLabel={false} /></td>)}
           </tr>)}</tbody>
         </table>
       </div>}

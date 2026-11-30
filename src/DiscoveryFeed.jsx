@@ -52,6 +52,7 @@ function FilmShelf({ onEditionLink, initialFilm }) {
   const [playing, setPlaying] = useState(false);
   const [category, setCategory] = useState('全部');
   const buttons = useRef([]);
+  const screen = useRef(null);
   const film = films[active];
   const place = places.get(film.placeId);
   const visible = films.map((item, index) => ({ item, index })).filter(({ item }) => category === '全部' || filmCategory(item) === category);
@@ -77,7 +78,6 @@ function FilmShelf({ onEditionLink, initialFilm }) {
   const cover = <>
     {place && <img src={place.media.src} alt={place.name} loading="lazy" decoding="async" />}
     <span className="feed-film-label">{film.platform} · {film.city}</span>
-    {!place && <span className="feed-film-word">{film.city.split('·').at(-1)}</span>}
     <span className="feed-play">{film.embed ? <Play weight="fill" size={20} /> : <ArrowUpRight size={20} />} {playLabel}</span>
   </>;
   return <>
@@ -87,15 +87,15 @@ function FilmShelf({ onEditionLink, initialFilm }) {
         return count ? <button key={value} aria-pressed={value === category} onClick={() => selectCategory(value)}>{value} <small>{count}</small></button> : null;
       })}
     </div>
-    <div className="feed-film">
+    <div className="feed-film" ref={screen}>
     <div className="feed-film-main" key={film.id}>
-      <div className={`feed-screen ${playing && film.portrait ? 'feed-screen-portrait' : ''}`}>
+      <h3 className="feed-film-title">{film.title}</h3>
+      <div className={`feed-screen${playing && film.portrait ? ' feed-screen-portrait' : ''}${!place && !playing ? ' feed-screen-no-cover' : ''}`}>
         {playing ? <VideoFrame film={film} /> : film.embed ?
           <button onClick={() => setPlaying(true)} className="feed-film-cover" aria-label={`播放${film.title}`}>{cover}</button> :
           <a className="feed-film-cover" href={film.original} target="_blank" rel="noopener noreferrer" aria-label={`在原文播放${film.title}`}>{cover}</a>}
       </div>
       <div className="feed-film-caption">
-        <h3>{film.title}</h3>
         <p>{film.description}</p>
         {film.venue && <p className="feed-film-venue"><MapPin size={15} /> {film.venue} · {film.access}</p>}
         {Number.isFinite(film.cue) && <p className="feed-film-cue">看点在 {cueLabel(film.cue)} 左右</p>}
@@ -112,8 +112,10 @@ function FilmShelf({ onEditionLink, initialFilm }) {
     <ol className="feed-film-list" aria-label="短片选集">
       {visible.map(({ item, index }) => <li key={item.id}>
         <button ref={node => { buttons.current[index] = node; }} aria-pressed={active === index}
-          onKeyDown={event => move(event, index)} onClick={() => select(index)}>
-          <span className="feed-episode">{String(index + 1).padStart(2, '0')}</span>
+          onKeyDown={event => move(event, index)} onClick={() => {
+            select(index);
+            if (window.matchMedia('(max-width: 670px)').matches) screen.current?.scrollIntoView({ block: 'start' });
+          }}>
           <span><small>{item.city} · {item.platform}</small><strong>{item.title}</strong></span>
           <Play weight={index === active ? 'fill' : 'regular'} size={17} />
         </button>
@@ -174,9 +176,9 @@ export default function DiscoveryFeed({ onEditionLink }) {
   const setting = mode === 'auto' ? region : mode === 'all' ? null : { province: mode };
   const local = regionPicks(eligible, setting, trending);
   const entries = tab === 'nearby' && local.length ? local : nationwide;
-  const listingText = tab === 'nearby'
-    ? local.length ? `${setting.city ? setting.city + '优先，' : ''}${setting.province}实拍` : '请选择目的地区，或先看看全国精选。'
-    : trending.length ? '按近七天真实详情浏览动态调整。' : '近期样本积累中，先看编辑精选。';
+  const listingText = local.length
+    ? `${setting.city ? setting.city + '优先 · ' : ''}${setting.province}`
+    : '当前显示全国精选';
 
   function choose(id) {
     interacted.current = true;
@@ -192,7 +194,7 @@ export default function DiscoveryFeed({ onEditionLink }) {
   }
   return <section id="discovery-feed" className="edition-picks discovery-feed" aria-labelledby="edition-picks-title">
     <div className="edition-section-heading">
-      <div><p>必拉榜精选</p><h2 id="edition-picks-title">发现下一站</h2></div>
+      <h2 id="edition-picks-title">发现下一站</h2>
       <a href="/editorial?scope=all#city-leaderboard" data-traffic="home-library" onClick={event => onEditionLink(event, '/editorial?scope=all#city-leaderboard')}>全部有图地点 <ArrowUpRight size={17} /></a>
     </div>
     <div className="feed-tabs" role="tablist" aria-label="发现方式">
@@ -204,14 +206,14 @@ export default function DiscoveryFeed({ onEditionLink }) {
     </div>
     <div id="feed-content" role="tabpanel" tabIndex={0} aria-labelledby={`feed-tab-${tab}`} ref={panel} className={observed ? 'feed-observed' : ''}>
       {tab === 'films' ? <FilmShelf onEditionLink={onEditionLink} initialFilm={initialFilm} /> : <>
-        <div className="feed-list-heading">
+        {tab === 'nearby' && <div className="feed-list-heading">
           <p aria-live="polite">{listingText}</p>
-          {tab === 'nearby' && <select aria-label="选择推荐省市" value={mode} onChange={event => { interacted.current = true; setMode(event.target.value); }}>
+          <select aria-label="选择推荐省市" value={mode} onChange={event => { interacted.current = true; setMode(event.target.value); }}>
             <option value="auto">{region ? `网络地区 · ${region.province}` : '按网络地区'}</option>
             <option value="all">全国精选</option>
             {provinces.map(province => <option key={province}>{province}</option>)}
-          </select>}
-        </div>
+          </select>
+        </div>}
         <div key={tab + mode} className="edition-stories feed-stories">
           {entries.map((place, index) => {
             const text = featured.get(place.id) || place;

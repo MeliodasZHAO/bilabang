@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
 import { ArrowDown, ArrowRight, ArrowUpRight, MapPin, MagnifyingGlass } from '@phosphor-icons/react';
-import { cityRanking, cityUrl, editorialRecords, featuredStops, stopUrl } from './editorial-catalog.js';
+import { cityRanking, cityUrl, featuredStops, stopUrl } from './editorial-catalog.js';
 import DiscoveryFeed from './DiscoveryFeed.jsx';
 import './discovery-edition.css';
 
 const lead = featuredStops[0];
-const cityCount = new Set(editorialRecords.map(place => place.city)).size;
 
 function PhotoCredit({ place }) {
   return <a className="edition-credit" href={place.mediaSourceUrl || place.sourceUrl} target="_blank" rel="noopener noreferrer">
@@ -26,25 +25,18 @@ export default function DiscoveryEdition({ onEditionLink }) {
   return <section className="edition-home" aria-label="必拉榜编辑精选">
     <div className="edition-strip">
       <a href="/editorial" data-traffic="home-announcement" onClick={event => go(event, '/editorial')}>
-        <span className="edition-indicator" /> 本期推荐 <b>一城一厕 · 全国 {cityRanking.length} 城</b><ArrowUpRight size={15} />
+        <span className="edition-indicator" /> 本期推荐 <b>全国 {cityRanking.length} 城，每城一处</b><ArrowUpRight size={15} />
       </a>
-      <a className="edition-community-jump" href="#explore">旅人分享 <ArrowDown size={14} /></a>
     </div>
     <section className="edition-cover">
       <div className="edition-intro">
-        <p className="edition-masthead">THE SCENIC STOP <span>旅行与公共空间</span></p>
         <h1>这也能是<br />厕所<span>？</span></h1>
-        <p className="edition-deck">湖边的白塔、海边的海螺、树林里的一扇窗。来看看哪些厕所，值得你在路上多停一站。</p>
+        <p className="edition-deck">从湖边白塔到海边螺壳，看看旅途中值得多停一站的厕所。</p>
         <div className="edition-cover-actions">
           <a className="edition-primary" href="/editorial#city-leaderboard" data-traffic="home-primary" onClick={event => go(event, '/editorial#city-leaderboard')}>
             查看全国 {cityRanking.length} 城榜 <ArrowUpRight size={20} weight="bold" />
           </a>
           <a className="edition-cover-films" href="/?film=huanglong-cave-maosi#discovery-feed">看实拍短片 <ArrowDown size={15} /></a>
-        </div>
-        <div className="edition-index">
-          <span><strong>{cityRanking.length}</strong> 城上榜</span>
-          <span><strong>{editorialRecords.length}</strong> 处实拍</span>
-          <span><strong>{cityCount}</strong> 城收录</span>
         </div>
       </div>
       {leadVisible && <figure className="edition-hero">
@@ -64,8 +56,7 @@ export default function DiscoveryEdition({ onEditionLink }) {
     <DiscoveryFeed onEditionLink={onEditionLink} />
     <section className="edition-cities" aria-labelledby="edition-cities-title">
       <div className="edition-city-intro">
-        <p>一城一厕</p>
-        <h2 id="edition-cities-title">你的城市<br />排第几？</h2>
+        <h2 id="edition-cities-title">查城市排名</h2>
         <label className="edition-city-search">
           <MagnifyingGlass size={20} />
           <input aria-label="查城市排名" placeholder="输入城市或省份" value={city} onChange={event => setCity(event.target.value)} />

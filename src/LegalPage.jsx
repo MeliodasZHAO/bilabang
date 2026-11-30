@@ -17,7 +17,7 @@ export function LegalContent({type,config={}}) {
   <p>{config.demo?'本地体验环境仅用于测试，请勿填写真实个人信息。':config.auth==='chatgpt'?'此环境使用平台提供的登录身份，保存身份标识和显示昵称。':'本站使用用户名和密码登录。保存公开用户名、账户标识、密码的加盐哈希和会话凭证摘要，用于验证登录；不保存明文密码。当前不收集手机号或身份证件，也未接入手机号身份核验。'}</p>
   <p>注册或补确认时保存协议版本、服务器确认时间及香港存储的单独同意记录。你提交的公共地点、照片、评价和举报用于展示、评分、处理反馈和内容审核；禁言及解禁记录用于账号管理与申诉核查。</p>
   <p>浏览器连接服务器会传输 IP 地址，用于网络通信、安全防护和频率限制。限流标识使用服务器加盐摘要。用户名、审核通过的投稿及评论可以公开查看；密码、会话凭证和协议确认记录不公开。</p>
-  <h2>访问统计</h2>
+  <h2 id="traffic">访问统计</h2>
   <p>本站在腾讯云香港服务器记录到访、来源和榜单或详情的打开情况，用于改善页面。浏览器内用随机编号估算去重访客，有效期 14 天。统计日志按日轮转，记录来源域名或已知渠道标签，最多保留约两周。统计日志不包含 IP、账号、Cookie 或完整来源地址。浏览器发出的“不跟踪”或全局隐私控制信号会停止统计。</p>
   <p>地区推荐在服务器本地用网络地址估算省市，只返回匹配的省市，不把 IP 写入推荐或统计日志。也可以在首页手动选地区。关闭访问统计时同时关闭按网络地区推荐。主动播放短片时，播放器会连接对应的视频平台。</p>
   <TrafficPreference />
@@ -45,10 +45,16 @@ export function LegalContent({type,config={}}) {
   <h2>评价的是地点，不是其他人</h2><p>欢迎补充入口、开放状态、纸巾、无障碍设施等具体信息。请按真实到访经历评分，注明日期。禁止辱骂骚扰、垃圾广告、恶意重复发布、批量注册刷分及利用多个账号绕过禁言。</p>
   <h2>先审核，再公开</h2><p>投稿、评论、补图和回复均先进入审核。审核通过代表允许展示，不代表平台认证卫生质量或内容绝对真实。本人可以查看自己的待审记录，公开动态每 15 秒同步。违规内容可被拒绝、下架，账号可被限制发布。</p>
   <h2>评分与排序</h2><p>四个维度每项 1–5 分。综合分按风景 40%、卫生 30%、到达 20%、设施 10% 加权。每个账户在每个地点只计入最近一次已审核到访评分；现场信息与回复不参与评分。至少 5 份有效评价才进入正式排名。</p><p>排序分 =（评价数 × 平均分 + 5 × 3.5）÷（评价数 + 5）。页面展示原始平均分，排名使用校正分。卫生、设施和开放状态可能变化，当前未采用时间衰减。</p>
-  <h2>举报、纠错和申诉</h2><p>地点详情提供举报入口。遇到隐私侵权、内容错误或对处置有异议，也可 <Email subject="必拉榜举报或申诉">联系运营者</Email>，附上链接和必要说明。请勿在公开评论中披露投诉人的私人信息。</p>
+  <h2 id="report">举报、纠错和申诉</h2><p>地点详情提供举报入口。遇到隐私侵权、内容错误或对处置有异议，也可 <Email subject="必拉榜举报或申诉">联系运营者</Email>，附上链接和必要说明。请勿在公开评论中披露投诉人的私人信息。</p>
  </>}
  </div>;
 }
-export default function LegalPage({type,config,onBack}) {
- return <main className="legal-page"><button className="text-action" onClick={onBack}>← 返回发现页</button><h1>{titles[type]}</h1><nav aria-label="协议文档">{Object.entries(titles).map(([key,title])=><a key={key} href={'/'+key} aria-current={type===key?'page':undefined}>{title}</a>)}</nav><LegalContent type={type} config={config}/></main>;
+export default function LegalPage({type,config}) {
+ return <main className="legal-page">
+   <h1>{titles[type]}</h1>
+   <nav aria-label="协议文档">{Object.entries(titles).map(([key,title])=><a key={key} href={'/'+key} aria-current={type===key?'page':undefined}>{title}</a>)}</nav>
+   {type==='privacy'&&<a className="text-action" href="#traffic">管理访问统计</a>}
+   {type==='rules'&&<a className="text-action" href="#report">举报与申诉</a>}
+   <LegalContent type={type} config={config}/>
+ </main>;
 }
