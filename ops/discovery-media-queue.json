@@ -1,14 +1,15 @@
 {
   "feeds": [
     {"label":"小红书 · 张家界 武陵源 黄龙洞 草树茅斯","url":"https://www.rednote.com/zh/search_result?keyword=%E5%BC%A0%E5%AE%B6%E7%95%8C%20%E6%AD%A6%E9%99%B5%E6%BA%90%20%E9%BB%84%E9%BE%99%E6%B4%9E%20%E8%8D%89%E6%A0%91%E8%8C%85%E6%96%AF"},
-    {"label":"小红书 · 烟台 昆嵛山 石门里 山之厕所","url":"https://www.rednote.com/zh/search_result?keyword=%E7%83%9F%E5%8F%B0%20%E6%98%86%E5%B5%9B%E5%B1%B1%20%E7%9F%B3%E9%97%A8%E9%87%8C%20%E5%B1%B1%E4%B9%8B%E5%8E%95%E6%89%80"},
+    {"label":"小红书 · 烟台 昆嵛山 高山植物园 山之厕","url":"https://www.rednote.com/zh/search_result?keyword=%E7%83%9F%E5%8F%B0%20%E6%98%86%E5%B5%9B%E5%B1%B1%20%E9%AB%98%E5%B1%B1%E6%A4%8D%E7%89%A9%E5%9B%AD%20%E5%B1%B1%E4%B9%8B%E5%8E%95"},
     {"label":"小红书 · 丽水 松阳 大岭根村 村口公厕","url":"https://www.rednote.com/zh/search_result?keyword=%E4%B8%BD%E6%B0%B4%20%E6%9D%BE%E9%98%B3%20%E5%A4%A7%E5%B2%AD%E6%A0%B9%E6%9D%91%20%E6%9D%91%E5%8F%A3%E5%85%AC%E5%8E%95"},
     {"label":"小红书 · 宜宾 屏山 玫鳞花溪 棕厕","url":"https://www.rednote.com/zh/search_result?keyword=%E5%AE%9C%E5%AE%BE%20%E5%B1%8F%E5%B1%B1%20%E7%8E%AB%E9%B3%9E%E8%8A%B1%E6%BA%AA%20%E6%A3%95%E5%8E%95"},
     {"label":"小红书 · 宜宾 翠屏 安石村 卷厕","url":"https://www.rednote.com/zh/search_result?keyword=%E5%AE%9C%E5%AE%BE%20%E7%BF%A0%E5%B1%8F%20%E5%AE%89%E7%9F%B3%E6%9D%91%20%E5%8D%B7%E5%8E%95"}
   ],
   "searches": [
     "张家界 武陵源 黄龙洞 草树茅斯",
-    "烟台 昆嵛山 石门里 山之厕所",
+    "烟台 昆嵛山 高山植物园 山之厕",
+    "烟台 昆嵛山 石门里入口停车场 水之厕",
     "丽水 松阳 大岭根村 村口公厕",
     "宜宾 屏山 玫鳞花溪 棕厕",
     "宜宾 翠屏 安石村 卷厕",
@@ -21,6 +22,55 @@
     "乐山 犍为 世界茉莉博览园 镜面公厕"
   ],
   "candidates": [
+    {
+      "url": "https://www.bilibili.com/video/BV1jpNd6YEvw/",
+      "status": "approved",
+      "film": {
+        "id": "huanglong-cave-maosi",
+        "category": "景区",
+        "title": "黄龙洞口这两个草垛，走近才知道是厕所",
+        "city": "张家界·武陵源",
+        "venue": "黄龙洞生态广场 · 田园牧歌景观区入口 · 草树茅斯",
+        "description": "两座草垛般的圆顶立在田边，入口就藏在中间。先看石板小路尽头的正面，再从侧面看清整座茅草外墙。",
+        "publisher": "山猫Girl",
+        "date": "2026-07-17",
+        "access": "景区公厕 · 距售票厅和黄龙音乐厅各约 50 米",
+        "evidence": "https://zjj.rednet.cn/content/2020/08/28/8260798.html"
+      },
+      "review": {
+        "checked": "2026-11-30",
+        "seconds": 39,
+        "shot": "0:39 正面拍到两座草树和中间的入口，作者在石板路上介绍这是厕所，0:46 侧面清楚拍到茅草外墙和两座圆顶。",
+        "distinction": "游记在开头单独停下来拍摄并介绍这座草树厕所，实拍可辨认圆顶、茅草立面和步道入口。",
+        "locationMatch": "红网落成现场照片记录相同的双草树外形和中间入口，采访明确位置在黄龙洞生态广场田园牧歌景观区入口，距售票厅、黄龙音乐厅各约 50 米。",
+        "privacy": "clear",
+        "bilibiliEmbed": true
+      }
+    },
+    {
+      "url": "https://www.douyin.com/video/7710265142516223282",
+      "status": "approved",
+      "film": {
+        "id": "jianlongshan-rock-window",
+        "category": "山野",
+        "title": "剑龙山的岩石窗，开在山腰公厕里",
+        "city": "崇左·天等",
+        "venue": "剑龙山登山运动区 · 山腰步道旁的山景厕",
+        "description": "从木门和盥洗台转向岩石状的窗洞，外面是连绵的喀斯特峰丛。短片约 0:53 再次拍到这座山景厕的室内。",
+        "publisher": "新闻夜班 · 宁视评",
+        "date": "2026-11-20",
+        "access": "景区公厕 · 入园按景区预约和开放安排",
+        "evidence": "https://www.ngzb.com.cn/news/2026/11/19/cesuo-yeyou-bitiyanbang-fangbian.html"
+      },
+      "review": {
+        "checked": "2026-11-30",
+        "seconds": 7,
+        "shot": "0:08 标注崇左天等剑龙山，拍到岩石窗和木门，0:53 拍到盥洗台及木门，0:58 从岩石窗拍向谷地和山峰。",
+        "distinction": "视频清楚展示依山而建的卫生间内部、岩石窗和洗手区域。节目还收录其他厕所片段，条目只描述剑龙山这两段。",
+        "locationMatch": "南国早报现场拍摄的外观确认山景厕在山腰台阶步道侧。窗沿近处岩块、上缘轮廓和窗外丘陵与原片画面相符。崇左文旅转发景区公告，登山运动区于 2026-11-27 恢复开放。",
+        "privacy": "clear"
+      }
+    },
     {
       "url": "https://www.bilibili.com/video/BV14mUxY2EBQ/",
       "status": "approved",
@@ -474,7 +524,18 @@
     {"url":"https://v.youku.com/v_show/id_XNjM3NzI0OTAyMA==.html","status":"held","reason":"松阳大岭根村设计稿有项目视频，浏览器嵌入提示暂无权限，视频网站页面要求验证"},
     {"url":"https://www.sohu.com/a/451627529_260616","status":"held","reason":"乐山犍为茉莉博览园的早期玻璃厕所外观可核，媒体后续报道有隐私整改，当前形态和可供国内公开播放的对应片段待核"},
     {"url":"https://www.douyin.com/video/7681871841166554731","status":"held","reason":"滨海堤坝透明卫生间视频原文未给明确城市与入口，无法排除错配"},
-    {"url":"https://zjj.rednet.cn/content/2020/08/28/8260798.html","status":"held","reason":"张家界黄龙洞草树厕所的红网现场原文有照片，未找到对应可播放视频"},
+    {"url":"https://zjj.rednet.cn/content/2020/08/28/8260798.html","status":"held","reason":"红网现场照片和采访已用于核对草树茅斯的位置，原文为图文"},
+    {"url":"https://www.bilibili.com/video/BV1mbKZzgE3B/","status":"held","reason":"黄龙洞草树茅斯可核，已选同作者 2026 年画面更清楚的版本"},
+    {"url":"https://www.bilibili.com/video/BV1E8411e7UP/","status":"held","reason":"黄龙洞草树茅斯主要是景区航拍中的远景，已选正面及侧面素材"},
+    {"url":"https://www.rednote.com/zh/discovery/item/6a0fc812000000000702658e","status":"held","reason":"小红书游记摘要带到黄龙洞行程，未核实草树茅斯实拍"},
+    {"url":"https://www.bilibili.com/video/BV1fm421H7yg/","status":"held","reason":"昆嵛山石门里春季游览未核到高山植物园的山之厕，现场还有不同用途的同系列建筑"},
+    {"url":"https://www.bilibili.com/video/BV1sy4y1C7gz/","status":"held","reason":"石门里秋季粉黛旅拍未见可辨认的山之厕"},
+    {"url":"https://www.bilibili.com/video/BV12z411B7ve/","status":"held","reason":"石门里春季芝樱花海，未见可辨认的山之厕"},
+    {"url":"https://www.bilibili.com/video/BV1de4y1H74s/","status":"held","reason":"雾峰花海航拍以花田为主，没有清楚展示厕所本体"},
+    {"url":"https://www.douyin.com/video/7690526299719574218","status":"held","reason":"昆嵛山粉黛视频能核到花海、文化馆与栈道，未确认山之厕镜头"},
+    {"url":"https://cbgc.scol.com.cn/news/5609617","status":"held","reason":"安石村报道实拍了村落、田野、地标和文化中心，未核到村口的红砂岩圆筒卷厕"},
+    {"url":"https://yibin.scol.com.cn/sdxwtt/202205/58524135.html","status":"held","reason":"四川在线实拍安石村自驾露营地，未核到卷厕"},
+    {"url":"https://www.bilibili.com/video/BV1nh41137Cr/","status":"held","reason":"旅行视频中辨认出安石村农田和活动场地，未核到村口卷厕"},
     {"url":"https://cgw.wuhan.gov.cn/cgdt/cgw_cgxw/202605/t20260522_2767549.shtml","status":"held","reason":"武汉紫阳公园东门水杉公厕位置和造型已核，原报道为图文，继续找影片"}
   ]
 }

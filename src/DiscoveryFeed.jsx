@@ -32,6 +32,7 @@ function spotlight(event) {
 function VideoFrame({ film }) {
   const viewport = useRef(null);
   const [scale, setScale] = useState(1);
+  const playerUrl = film.platform === '哔哩哔哩' && film.cue > 0 ? `${film.embed}&t=${Math.floor(film.cue)}` : film.embed;
   useEffect(() => {
     if (!film.portrait) return;
     const resize = () => setScale(viewport.current.clientWidth / 405);
@@ -41,7 +42,7 @@ function VideoFrame({ film }) {
     return () => observer.disconnect();
   }, [film.portrait]);
   return <div ref={viewport} className={film.portrait ? 'feed-video-portrait' : 'feed-video-wide'}>
-    <iframe src={film.embed} title={film.title} allowFullScreen referrerPolicy="origin"
+    <iframe src={playerUrl} title={film.title} allowFullScreen referrerPolicy="origin"
       style={film.portrait ? { transform: `scale(${scale})` } : undefined} />
   </div>;
 }
