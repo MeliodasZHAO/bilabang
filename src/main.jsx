@@ -14,26 +14,24 @@ import {
   MagnifyingGlass,
   X,
   Check,
-  Camera,
   ShieldCheck,
   Compass,
   UploadSimple,
   List,
   SignOut,
   Flag,
-  Leaf,
   Path,
   Drop,
-  Clock,
+  UserCircle,
 } from "@phosphor-icons/react";
 import {hasPublicPhoto,publicPhoto} from "./public-place-media.js";
 import "./theme.css";
 import "./style.css";
 import './controls.css';
-import './playful.css';
 import './pages.css';
 import './editorial.css';
-import './home-announcement.css';
+import DiscoveryEdition from './DiscoveryEdition.jsx';
+import { recordTraffic } from './traffic.js';
 import PlaceGallery from './PlaceGallery.jsx';
 import ContactPage from './ContactPage.jsx';
 const EditorialPlaces=React.lazy(()=>import('./EditorialPlaces.jsx'));
@@ -55,9 +53,12 @@ const labels = {
 };
 const dateNow = new Date().toISOString().slice(0, 10);
 const pagePaths={editorial:'/editorial',contact:'/contact',submit:'/share',terms:'/terms',privacy:'/privacy',rules:'/rules'};
+const pageHref = view => pagePaths[view] || (view === 'discover' ? '/' : '/?view=' + view);
 const readView = () => Object.keys(pagePaths).find(key=>pagePaths[key]===location.pathname)||(['discover','ranking','about','admin','submit','contact'].includes(new URLSearchParams(location.search).get('view'))?new URLSearchParams(location.search).get('view'):'discover');
+const readSort = params => Object.hasOwn(labels, params.get('sort')) ? params.get('sort') : 'overall';
 function App() {
   const [failedPhotos,setFailedPhotos]=useState([]);
+  const menuButton = useRef(null);
   const hideFailedPhoto=id=>setFailedPhotos(old=>old.includes(id)?old:[...old,id]);
   const [places, setPlaces] = useState([]),
     [loading, setLoading] = useState(true),
@@ -69,12 +70,12 @@ function App() {
     [detail, setDetail] = useState(new URLSearchParams(location.search).has("place")?{loading:true}:null),
     [query, setQuery] = useState(new URLSearchParams(location.search).get("q")||""),
     [country, setCountry] = useState(new URLSearchParams(location.search).get("region")||""),
-    [sort, setSort] = useState(new URLSearchParams(location.search).get("sort")||"overall"),
+    [sort, setSort] = useState(() => readSort(new URLSearchParams(location.search))),
     [toast, setToast] = useState(""),
     [menu, setMenu] = useState(false);
-  const updateRegion=(value)=>{const params=new URLSearchParams(location.search);if(value)params.set('region',value);else params.delete('region');history.pushState(null,'',location.pathname+(params.size?'?'+params:''));setCountry(value);};
+  const updateRegion=(value)=>{const url=new URL(location.href);if(value)url.searchParams.set('region',value);else url.searchParams.delete('region');history.pushState(null,'',url);setCountry(value);};
   useEffect(()=>{const listener=()=>{const p=new URLSearchParams(location.search);setCountry(p.get('region')||'');setQuery(p.get('q')||'');setSort(Object.hasOwn(labels,p.get('sort'))?p.get('sort'):'overall');setView(readView());};window.addEventListener('popstate',listener);return()=>window.removeEventListener('popstate',listener);},[]);
-  useEffect(()=>{const params=new URLSearchParams(location.search);if(query)params.set('q',query);else params.delete('q');if(sort!=='overall')params.set('sort',sort);else params.delete('sort');history.replaceState(history.state,'',location.pathname+(params.size?'?'+params:''));},[query,sort]);
+  useEffect(()=>{const params=new URLSearchParams(location.search);if(query)params.set('q',query);else params.delete('q');if(sort!=='overall')params.set('sort',sort);else params.delete('sort');history.replaceState(history.state,'',location.pathname+(params.size?'?'+params:'')+location.hash);},[query,sort]);
   function openPlace(place){
     history.replaceState({...history.state,scrollY:window.scrollY},'',location.href);
     const params=new URLSearchParams(location.search);params.set('place',place.id);
@@ -84,15 +85,53 @@ function App() {
   function closeModal(){setModal(null);}
   function returnToList(){
     if(history.state?.fromList){history.back();return;}
-    navigate(view);
+    navigate(view, view === 'discover' ? '/#explore' : pageHref(view));
+  }
+  function jumpToPlaceSection(event) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    const anchor = event.target.closest('a');
+    if (!anchor) return;
+    const section = document.getElementById(anchor.hash.slice(1));
+    if (!section) return;
+    event.preventDefault();
+    history.replaceState(history.state, '', anchor.hash);
+    section.scrollIntoView();
   }
   useEffect(()=>{
     if(loading||error)return;
     const restore=()=>{const id=new URLSearchParams(location.search).get('place');const place=places.find(p=>p.id===id&&hasPublicPhoto(p)&&!failedPhotos.includes(p.id));setDetail(id?(place?{place}:{unavailable:true}):null);};
-    const pop=()=>{restore();setModal(null);requestAnimationFrame(()=>window.scrollTo(0,history.state?.scrollY||0));};
+    const pop=()=>{
+      restore();
+      setModal(null);
+      setMenu(false);
+      requestAnimationFrame(() => {
+        const anchor = location.hash && document.getElementById(location.hash.slice(1));
+        if (Number.isFinite(history.state?.scrollY)) window.scrollTo(0, history.state.scrollY);
+        else if (anchor) anchor.scrollIntoView();
+        else window.scrollTo(0, 0);
+      });
+    };
     restore();window.addEventListener('popstate',pop);return()=>window.removeEventListener('popstate',pop);
   },[places,loading,error,failedPhotos]);
-  useEffect(()=>{document.title=detail?.place?detail.place.name+' · 必拉榜':view==='editorial'?'全国30城厕所推荐榜 · 必拉榜':view==='contact'?'合作与交流 · 必拉榜':view==='submit'?'分享一处风景 · 必拉榜':['terms','privacy','rules'].includes(view)?({terms:'服务协议',privacy:'隐私说明',rules:'社区规则'}[view]+' · 必拉榜'):'必拉榜 · 换个地方，看世界';},[detail,view]);
+  useEffect(()=>{
+    const pageTitles={editorial:'全国30城厕所推荐榜',ranking:'用户评分榜',contact:'联系必拉榜',submit:'推荐一处厕所',about:'关于必拉榜',admin:'内容审核',terms:'服务协议',privacy:'隐私说明',rules:'社区规则'};
+    const title=detail?.place?.name||pageTitles[view];
+    document.title=title?`${title} · 必拉榜`:'必拉榜 · 这也能是厕所？';
+  },[detail,view]);
+  useEffect(() => {
+    if (detail?.place && location.hash.startsWith('#place-')) {
+      document.getElementById(location.hash.slice(1))?.scrollIntoView();
+    }
+  }, [detail?.place?.id]);
+  useEffect(() => {
+    if (detail?.place) recordTraffic('detail_view', 'community-detail');
+    else if (detail?.unavailable) recordTraffic('entry', 'other');
+    else if (!detail && view === 'discover') recordTraffic('home_view', 'home');
+    else if (!detail && view === 'ranking') recordTraffic('rank_view', 'community-rank');
+    else if (!detail && view !== 'editorial' && view !== 'admin' && view !== 'privacy') {
+      recordTraffic('entry', view === 'submit' ? 'share' : 'other');
+    }
+  }, [view, detail?.place?.id, detail?.loading, detail?.unavailable]);
   const notify = (t) => setToast(t);
   const refresh = () =>
     api("/places")
@@ -121,22 +160,45 @@ function App() {
       return () => clearTimeout(t);
     }
   }, [toast]);
-  function navigate(v) {
-    const params=new URLSearchParams(location.search);if(!pagePaths[v]&&v!=="discover")params.set("view",v);else params.delete("view");params.delete("place");history.pushState(null,"",(pagePaths[v]||'/')+(params.size?"?"+params:""));
+  function navigate(v, href = pageHref(v), surface) {
+    if (v !== view && (v === 'editorial' || v === 'ranking')) {
+      recordTraffic('rank_click', surface || (v === 'ranking' ? 'community-rank' : 'nav'), view === 'discover' && !detail ? 'home' : 'other');
+    }
+    const url = new URL(href, location.origin);
+    if (url.href !== location.href) {
+      history.replaceState({ ...history.state, scrollY: window.scrollY }, '', location.href);
+      history.pushState(null, '', url);
+    }
+    setCountry(url.searchParams.get('region') || '');
+    setQuery(url.searchParams.get('q') || '');
+    setSort(readSort(url.searchParams));
     setView(v);
     setDetail(null);setModal(null);
     setMenu(false);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (url.hash) requestAnimationFrame(() => document.getElementById(url.hash.slice(1))?.scrollIntoView());
+    else window.scrollTo(0, 0);
   }
-  const isDemo = false;
+  function pageLink(event, view, href) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    if (view === 'editorial' && location.pathname === '/editorial') return;
+    event.preventDefault();
+    navigate(view, href);
+  }
+  function openEdition(event, href) {
+    if (event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    navigate('editorial', href, event.currentTarget.dataset.traffic);
+  }
   const items = places.filter(p=>hasPublicPhoto(p)&&!failedPhotos.includes(p.id));
-  const filtered = items
+  const ranking = view === 'ranking';
+  const pool = ranking ? items.filter(place => (place.scores?.[sort]?.count ?? 0) >= 5) : items;
+  const filtered = pool
     .filter(
       (p) =>
         withinRegion(p,country) &&
         `${p.name}${regionLabel(p.regionId)}${p.country}${p.city}${p.scene || ""}`
           .toLowerCase()
-          .includes(query.toLowerCase()),
+          .includes(query.trim().toLowerCase()),
     )
     .sort(
       (a, b) => (b.scores?.[sort]?.rank ?? -1) - (a.scores?.[sort]?.rank ?? -1),
@@ -144,50 +206,48 @@ function App() {
   const image = publicPhoto;
   return (
     <>
-      <header>
+      <header className="site-header" onKeyDown={event => {
+        if (event.key === 'Escape' && menu) {
+          setMenu(false);
+          menuButton.current?.focus();
+        }
+      }}>
         <a
           className="brand"
-          href="#"
-          onClick={(e) => {
-            e.preventDefault();
-            navigate("discover");
-          }}
+          href="/"
+          onClick={event => pageLink(event, 'discover')}
         >
           <span className="brand-icon">
             <Mountains size={26} weight="bold" />
           </span>
-          必拉榜<span className="brand-en">THE SCENIC STOP</span>
+          必拉榜
         </a>
-        <nav className={menu ? "open" : ""}>
+        <nav id="main-nav" aria-label="主导航" className={menu ? "open" : ""}>
           {[
-            ["discover", "旅人分享"],
-            ["editorial", "全国30城榜"],
-            ["ranking", "用户评分榜"],
-            ["about", "关于必拉榜"],
-            ["contact", "合作与交流"],
-          ].map(([v, t]) => (
-            <button
-              key={v}
-              className={view === v ? "active" : ""}
-              onClick={() => navigate(v)}
-            >
-              {t}
-            </button>
+            ["discover", "首页", '/'],
+            ["editorial", "全国30城榜", '/editorial'],
+            ["discover", "旅人分享", '/#explore'],
+            ["ranking", "用户评分榜", pageHref('ranking')],
+          ].map(([target, label, href]) => (
+            <a key={href} href={href}
+              aria-current={!detail && view === target && href !== '/#explore' ? 'page' : undefined}
+              onClick={event => pageLink(event, target, href)}>{label}</a>
           ))}
         </nav>
         <div className="header-actions">
           {user ? (
             <>
               <button
-                className="login"
+                className="login account-trigger"
+                aria-label={user.role === 'admin' ? `${user.name} · 内容审核` : user.name}
                 onClick={() =>
                   user.role === "admin"
                     ? navigate("admin")
                     : notify("你已登录，可以在地点详情评分和留言")
                 }
               >
-                {user.name}
-                {user.role === "admin" ? " · 管理" : ""}
+                <span className="account-name">{user.name}{user.role === 'admin' && ' · 管理'}</span>
+                <UserCircle className="account-icon" size={24} aria-hidden="true"/>
               </button>
               <button
                 className="icon-button"
@@ -207,23 +267,19 @@ function App() {
               className="login"
               onClick={() => setModal({ type: "login" })}
             >
-              登录 / 注册
+              登录
             </button>
           )}
-          <button
-            className="primary compact"
-            onClick={() => navigate("submit")}
-          >
-            <Plus size={17} />
-            分享一处风景
-          </button>
+          <a className="primary compact" href="/share" onClick={event => pageLink(event, 'submit')}><Plus size={16} /> 投稿</a>
           <button
             className="mobile-menu icon-button"
-            aria-label="展开导航"
+            ref={menuButton}
+            aria-label={menu ? '收起导航' : '展开导航'}
+            aria-controls="main-nav"
             aria-expanded={menu}
             onClick={() => setMenu(!menu)}
           >
-            <List size={24} />
+            {menu ? <X size={21} /> : <List size={22} />}
           </button>
         </div>
       </header>
@@ -233,71 +289,15 @@ function App() {
         </div>
       )}
       {config.publicPreview && <div className="demo-bar">公开预览 <span>· 可浏览地点与体验地图；投稿、评论暂未开放，持续更新中</span></div>}
-      {!detail && view === 'discover' && <aside className="home-announcement" aria-label="本期推荐公告">
-        <a href="/editorial" onClick={e=>{if(e.button===0&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();navigate('editorial');}}}>
-          <div className="announcement-photo"><img src="/editorial-media/2541cb200daccbbf.webp" alt="南京四方艺术湖区“树上的云”卫生间，面向松林的真实空间"/><span>南京 · 树上的云</span></div>
-          <div className="announcement-copy"><span className="announcement-tag">本期推荐 <span>全国 30 城 · 一城一厕</span></span><h2>最好看的厕所，值得专程去一趟。</h2><p>森林里的玻璃屋、海边的海螺驿站……看看你的城市上榜了吗？</p></div>
-          <span className="announcement-action">看有图推荐榜 <ArrowUpRight size={23}/></span>
-        </a>
-      </aside>}
-      {!detail && view === "discover" && (
-        <section className="hero">
-          <div className="hero-photo" />
-          <div className="hero-shade" />
-          <div className="hero-copy">
-            <div className="eyebrow light">
-              <span /> 人生大事，也要选个好风景
-            </div>
-            <h1>
-              世界那么大，
-              <br />
-              蹲哪儿<span className="orange">？</span>
-            </h1>
-            <p>
-              有人追日落，有人追厕所。
-              <br />
-              我们负责把这两件事，认真地凑到一起。
-            </p>
-            <button
-              className="hero-cta"
-              onClick={() =>
-                document
-                  .getElementById("explore")
-                  .scrollIntoView({ behavior: "smooth" })
-              }
-            >
-              带我找个好坑位 <ArrowUpRight size={22} />
-            </button>
-          </div>
-          <div className="toilet-stamp" aria-hidden="true"><strong>WC</strong><span>值得专程<br/>上个厕所</span></div><div className="hero-caption">
-            <span className="caption-line" />
-            <div>
-              <span>设计想象 / 山湖之间</span>
-              <small>AI 生成概念图 · 非真实地点</small>
-            </div>
-            <span className="photo-index">CONCEPT / 001</span>
-          </div>
-          <div className="vertical-label">蹲得讲究 · 评得认真</div>
-        </section>
-      )}
+      {!detail && view === 'discover' && <DiscoveryEdition onEditionLink={openEdition}/>}
       {!detail && (view === "discover" || view === "ranking") && (
-        <main id="explore">
-          <a className="editorial-home-entry" href="/editorial" onClick={e=>{e.preventDefault();navigate('editorial')}}><strong>一城一厕 · 编辑推荐 TOP30 ↗</strong><span>84处特色厕所资料，沿着城市与风景找下一站。</span></a>
+        <main id="explore" className="community-directory">
           <div className="section-heading">
-            <div>
-              <h2>
-                {view === "ranking"
-                  ? "厕所也能争 C 位。"
-                  : "下一站，在哪儿蹲？"}
-              </h2>
-            </div>
-            <button className="random-stop" disabled={!filtered.length} onClick={()=>openPlace(filtered[Math.floor(Math.random()*filtered.length)])}>随缘蹲一站 ↗</button><span className="small-note">
-              {isDemo
-                ? "从第一份真实分享开始"
-                : `${filtered.length} / ${items.length} 处地点 · 资料与实地分享`}
-            </span>
+            {ranking ? <h1>用户评分榜</h1> : <h2>旅人分享</h2>}
+            {!ranking && <a className="text-action" href="/?view=ranking" onClick={event => pageLink(event, 'ranking')}>用户评分榜 <ArrowUpRight size={16} /></a>}
           </div>
-          <div className="filter-bar">
+          {(!ranking || pool.length > 0) && <div className="filter-bar">
+            {ranking && (
             <div className="tabs" aria-label="排行榜维度">
               {Object.entries(labels).map(([k, v]) => (
                 <button
@@ -321,41 +321,25 @@ function App() {
                 </button>
               ))}
             </div>
+            )}
             <div className="search-controls">
               <label className="search">
                 <MagnifyingGlass size={19} />
                 <input
                   aria-label="搜索地点"
-                  placeholder="搜索目的地、风景…"
+                  placeholder="搜索地点或城市"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                 />
               </label>
               <RegionPicker value={country} onChange={updateRegion} places={items}/>
-              {country&&<button onClick={()=>updateRegion('')}>清除地区 ×</button>}
-
             </div>
-          </div>
-          {isDemo && !loading && (
-            <div className="editorial-note">
-              <Leaf size={19} />
-              <span>
-                灵感先行，真实分享由你开启。以下为旅行风景示意，未核实为厕所，不参与排名。
-              </span>
-              <button onClick={() => navigate("submit")}>
-                分享一处风景 <ArrowRight />
-              </button>
-            </div>
-          )}
-          {view === "ranking" && (
-            <div className="ranking-explainer">
-              榜单至少需要 5 位有效评价。综合权重：风景 40% · 卫生 30% · 到达
-              20% · 设施 10%，并进行小样本校正。
-              <button onClick={() => setModal({ type: "rules" })}>
-                查看评分规则
-              </button>
-            </div>
-          )}
+            {!loading && !error && <div className="directory-meta">
+              <span aria-live="polite">{filtered.length} 处地点</span>
+              {(country || query) && <button className="text-action" onClick={() => { setQuery(''); updateRegion(''); }}>清除筛选</button>}
+              {ranking && <button className="text-action" onClick={() => setModal({ type: 'rules' })}>评分规则</button>}
+            </div>}
+          </div>}
           {loading ? (
             <div className="empty">正在寻找风景…</div>
           ) : error ? (
@@ -370,19 +354,18 @@ function App() {
                 重新加载
               </button>
             </div>
+          ) : ranking && pool.length === 0 ? (
+            <section className="empty directory-empty">
+              <h2>暂时没有上榜地点</h2>
+              <p>同一地点收到至少 5 位旅人的有效评价后才会上榜。</p>
+              <a className="edition-primary" href="/editorial#city-leaderboard" onClick={event => pageLink(event, 'editorial', '/editorial#city-leaderboard')}>看全国30城榜 <ArrowUpRight size={18} /></a>
+              <a className="text-action" href="/#explore" onClick={event => pageLink(event, 'discover', '/#explore')}>去旅人分享</a>
+            </section>
           ) : filtered.length === 0 ? (
             <div className="empty">
-              <Compass size={40} />
-              <h3>这一站，还没有被发现</h3>
-              <p>换个关键词，或分享你知道的风景。</p>{country&&<button onClick={()=>updateRegion(regionMap.get(country)?.parentId||'')}>扩大到上一级地区</button>}
-              <button
-                onClick={() => {
-                  setQuery("");
-                  updateRegion("");
-                }}
-              >
-                清除筛选
-              </button>
+              <h3>{country || query ? '没有匹配的地点' : '还没有旅人分享'}</h3>
+              <p>{country || query ? '试试其他关键词或地区。' : '可以先到全国30城榜看看。'}</p>
+              {country && <button onClick={() => updateRegion(regionMap.get(country)?.parentId || '')}>扩大搜索地区</button>}
             </div>
           ) : (
             <div
@@ -400,13 +383,6 @@ function App() {
                       alt={p.preview ? `${p.name}，旅行风景示意` : p.name}
                       loading="lazy"
                     />
-                    <span className="image-label">
-                      {p.preview
-                        ? "灵感示意"
-                        : p.demo
-                          ? "本地测试投稿"
-                          : p.template === "source" ? "公开资料收录" : "社区实拍"}
-                    </span>
                     <span className="image-arrow">
                       <ArrowUpRight size={23} />
                     </span>
@@ -423,7 +399,6 @@ function App() {
                       <MapPin size={14} />
                       {p.regionId?regionLabel(p.regionId):`${p.country} · ${p.city}`}
                     </span>
-                    <span>{p.imageCredit?`摄影：${p.imageCredit.author}`:p.scene || (p.template === "source" ? "来源实拍" : "实拍分享")}</span>
                   </div>
                   <div className="card-title">
                     <h3>{p.name}</h3>
@@ -432,147 +407,85 @@ function App() {
                         <Star size={17} weight="fill" />
                         {p.scores[sort].average.toFixed(1)}
                       </strong>
-                    ) : (
-                      <span className="no-score">暂无评分</span>
-                    )}
+                    ) : null}
                   </div>
                   <p>{p.description}</p>
-
-                  <div className="card-bottom">
-                    <span>
-                      {p.preview
-                        ? "等待真实地点投稿"
-                        : `${p.scores?.overall?.count || 0} 位评价 · ${(p.scores?.overall?.count || 0) < 5 ? "评价不足，暂不上榜" : "社区评价"}`}
-                    </span>
-                    <span>
-                      去看看 <ArrowRight size={16} />
-                    </span>
-                  </div>
+                  <div className="card-bottom"><span>{p.preview ? '旅行风景示意' : p.demo ? '本地测试投稿' : p.template === 'source' ? '公开资料' : '实地分享'}{(p.scores?.overall?.count || 0) > 0 && ` · ${p.scores.overall.count} 位评价`}</span></div>
                   </div>
                  </a>
-                 {!p.preview&&<button type="button" className="card-share" aria-label={`复制${p.name}的链接`} onClick={async()=>{const url=new URL(location.href);url.search='';url.searchParams.set('place',p.id);try{await navigator.clipboard.writeText(url.href);notify('地点链接已复制');}catch{notify('复制不可用，请打开地点后复制地址栏链接');}}}><LinkSimple size={15}/>复制链接</button>}
                 </article>
               ))}
             </div>
           )}
-          <section className="invite">
-            <div className="invite-number">＋</div>
-            <div>
-              <h2>
-                你见过的风景，
-                <br />
-                也许是别人的下一站。
-              </h2>
-              <p>
-                一张实拍，一个位置，一段真实体验。
-                <br />
-                无需创建账户，也能为这份特别的清单添上一笔。
-              </p>
-            </div>
-            <button
-              className="primary"
-              onClick={() => navigate("submit")}
-            >
-              <Camera size={21} />
-              分享一处风景 <ArrowUpRight size={20} />
-            </button>
-          </section>
+          {!ranking && <section className="directory-invite">
+            <div><h2>推荐一处你去过的厕所</h2><p>带上实拍和具体位置，游客也可以投稿。</p></div>
+            <a className="edition-primary" href="/share" onClick={event => pageLink(event, 'submit')}>投稿 <ArrowUpRight size={18} /></a>
+          </section>}
         </main>
       )}
       {!detail && view === "about" && (
         <main className="about">
-          <div className="eyebrow">ABOUT THE SCENIC STOP</div>
-          <h1>
-            让旅途中的小停留，
-            <br />
-            成为值得记住的风景。
-          </h1>
+          <h1>关于必拉榜</h1>
           <p className="lead">
-            必拉榜是一份由旅行者共同完善的风景厕所清单。我们关心窗外的风景，也关心是否干净、能否顺利到达，以及每一次普通而真实的使用体验。
+            必拉榜收录旅途中值得留意的厕所。你可以看实拍、查入口，也可以补充自己的到访体验。
           </p>
           <div className="about-points">
             {[
               [
-                "01",
-                "实拍，而非想象",
+                "实拍与地点",
                 "照片需说明拍摄视角。周边风景不等于厕内视野，示意图片不会进入正式榜单。",
               ],
               [
-                "02",
-                "好看，也要好用",
+                "到访评分",
                 "分开评价风景、卫生、到达和设施。每份评价都有到访日期，少量评价不会被包装成权威排名。",
               ],
               [
-                "03",
-                "尊重每个人的隐私",
+                "拍摄与隐私",
                 "不拍摄如厕中的人，不暴露隔间隐私。投稿先审核，位置指向公共地点，而非个人行踪。",
               ],
-            ].map(([n, t, p]) => (
-              <article key={n}>
-                <span>{n}</span>
-                <h3>{t}</h3>
+            ].map(([t, p]) => (
+              <article key={t}>
+                <h2>{t}</h2>
                 <p>{p}</p>
               </article>
             ))}
           </div>
-          <button
-            className="primary"
-            onClick={() => navigate("submit")}
-          >
-            分享一处风景 <ArrowUpRight />
-          </button>
+          <a className="edition-primary" href="/editorial" onClick={event => pageLink(event, 'editorial')}>浏览全国30城榜 <ArrowUpRight size={18} /></a>
         </main>
       )}
-      {!detail && view === 'contact' && <ContactPage notify={notify} onBack={()=>navigate('discover')}/>}
+      {!detail && view === 'contact' && <ContactPage notify={notify}/>}
       {!detail && view === 'editorial' && <React.Suspense fallback={<p role="status">正在载入城市精选…</p>}><EditorialPlaces/></React.Suspense>}
-      {!detail && ['terms','privacy','rules'].includes(view) && <LegalPage type={view} config={config} onBack={()=>navigate('discover')}/>}
+      {!detail && ['terms','privacy','rules'].includes(view) && <LegalPage type={view} config={config}/>}
       {!detail && view === "admin" && (
-        <AdminDesk user={user} api={api} notify={notify} refresh={refresh} onAdd={()=>navigate("submit")} onOpen={openPlace} accountRules={config.accountRules}/>
+        <AdminDesk user={user} api={api} notify={notify} refresh={refresh} onAdd={()=>navigate("submit")} onOpen={openPlace} onLogin={()=>setModal({type:'login'})} accountRules={config.accountRules}/>
       )}
       {!detail && view === 'submit' && <main className="submission-page">
-        <button className="page-back" onClick={()=>navigate('discover')}>← 返回发现</button>
-        <div className="submission-heading"><p className="eyebrow">好风景，别一个人蹲</p><h1>分享一处风景</h1><p>把你发现的好地方，留给下一位路过的人。</p></div>
-        <div className="submission-layout"><section className="submission-main" aria-label="地点投稿">{user?.account?.status==='muted'?<AccountRestriction account={user.account}/>:<SubmissionWizard key={user?.id||'guest'} places={places} config={config} user={user} notify={notify} api={api} Verification={Verification} onDone={refresh} onReceipt={token=>setModal({type:'receipt',token})}/>}</section>
-          <aside className="submission-guide"><Camera size={28}/><h2>把一处地点讲清楚</h2><p>一张看风景，一张认入口。再留几句找路说明，下一位就少绕一点路。</p><ul><li>最多 6 张照片，可选封面</li><li>地图上没有？文字路线也可以</li><li>无需注册，审核通过后公开</li></ul><p className="muted">拍建筑、拍风景，记得避开正在使用厕所的人。</p><button className="text-action" onClick={()=>setModal({type:'rules'})}>查看投稿规则 <ArrowUpRight size={16}/></button></aside></div>
+        <div className="submission-heading">
+          <div><h1>推荐一处厕所</h1><p>游客也可以投稿，审核通过后公开。</p></div>
+          <button className="text-action" onClick={()=>setModal({type:'receipt'})}>查询投稿进度 <ArrowUpRight size={16}/></button>
+        </div>
+        <section className="submission-main" aria-label="地点投稿">{user?.account?.status==='muted'?<AccountRestriction account={user.account}/>:<SubmissionWizard key={user?.id||'guest'} places={places} config={config} user={user} notify={notify} api={api} Verification={Verification} onDone={refresh} onReceipt={token=>setModal({type:'receipt',token})}/>}</section>
       </main>}
       {detail && <main className="place-page">
         <button className="outline place-back" onClick={returnToList}>← 返回地点列表</button>
         {detail.place?<>
-          <div className="place-page-heading"><p className="eyebrow">这站，值得蹲一蹲吗？</p><h1>{detail.place.name}</h1><p className="muted">{detail.place.regionId?regionLabel(detail.place.regionId):[detail.place.country,detail.place.city].filter(Boolean).join(' / ')}</p></div>
-          <div className="place-page-layout"><article className="place-page-content"><Detail onPhotoUnavailable={()=>hideFailedPhoto(detail.place.id)} key={detail.place.id} place={detail.place} config={config} user={user} image={image(detail.place)} notify={notify} login={()=>setModal({type:'login'})}/></article>
-            <aside className="place-page-nav" onClick={e=>{const a=e.target.closest("a");if(a&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){e.preventDefault();document.querySelector(a.hash)?.scrollIntoView({behavior:"smooth"});}}}><strong>这站怎么看</strong><a href="#place-photos">照片与地点介绍</a><a href="#place-directions">位置与找路说明</a><a href="#place-scores">到访者评分</a><a href="#place-community">评论与现场动态</a><p>先看入口怎么走，再看看最近去过的人怎么说。</p><button className="primary" onClick={()=>document.getElementById('place-community')?.scrollIntoView({behavior:'smooth'})}>我也来补充</button></aside>
+          <div className="place-page-heading"><h1>{detail.place.name}</h1><p className="muted">{detail.place.regionId?regionLabel(detail.place.regionId):[detail.place.country,detail.place.city].filter(Boolean).join(' / ')}</p></div>
+          <div className="place-page-layout"><article className="place-page-content"><Detail onPhotoUnavailable={()=>hideFailedPhoto(detail.place.id)} key={detail.place.id} place={detail.place} config={config} user={user} notify={notify} login={()=>setModal({type:'login'})}/></article>
+            {!detail.place.preview && <aside className="place-page-nav" aria-label="地点详情目录" onClick={jumpToPlaceSection}><a href="#place-photos">实拍照片</a><a href="#place-directions">位置与入口</a><a href="#place-scores">到访评分</a><a href="#place-community">到访记录</a></aside>}
           </div>
-        </>:<section className="empty" role="status"><h1>{error?'地点暂时加载失败':detail.loading?'正在寻找这个坑位…':'这个地点暂时无法查看'}</h1><p>{error||(detail.loading?'正在读取地点资料，请稍候。':'链接可能有误，或地点尚未公开。')}</p>{error&&<button onClick={refresh}>重新加载</button>}</section>}
+        </>:<section className="empty" role="status"><h1>{error?'地点暂时加载失败':detail.loading?'正在载入地点…':'这个地点暂时无法查看'}</h1>{!detail.loading&&<p>{error||'链接可能有误，或地点尚未公开。'}</p>}{error&&<button onClick={refresh}>重新加载</button>}</section>}
       </main>}
       <footer>
-        <div className="footer-top">
-          <a
-            className="brand"
-            href="#"
-            onClick={(e) => {
-              e.preventDefault();
-              navigate("discover");
-            }}
-          >
-            <Mountains size={27} />
-            必拉榜
-          </a>
-          <p>世界很大，厕所也得挑一下。</p>
-          <span>发现 · 分享 · 认真评价</span>
-        </div>
         <div className="footer-bottom">
-          <span>
-            © {new Date().getFullYear()} 必拉榜 · 本站用户体验不代表官方评级
-          </span>
+          <span>© {new Date().getFullYear()} 必拉榜</span>
           <div>
-            <button onClick={() => navigate('contact')}>合作与交流</button>
-            <button onClick={() => navigate('terms')}>服务协议</button>
-            <button onClick={() => navigate('privacy')}>
-              隐私说明
-            </button>
-            <button onClick={() => navigate('rules')}>
-              投稿与评分规则
-            </button>
+            {[
+              ['about', '关于'],
+              ['contact', '联系'],
+              ['rules', '社区规则'],
+              ['terms', '服务协议'],
+              ['privacy', '隐私说明'],
+            ].map(([target, label]) => <a key={target} href={pageHref(target)} onClick={event => pageLink(event, target)}>{label}</a>)}
             <button onClick={() => setModal({ type: "receipt" })}>
               查询投稿
             </button>
@@ -767,49 +680,62 @@ function Login({ config, onLogin }) {
     </form>
   );
 }
-function Detail({ place: p, user, image, notify, login, config, onPhotoUnavailable }) {
+function Detail({ place: p, user, notify, login, config, onPhotoUnavailable }) {
 
   const [reviews, setReviews] = useState([]),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [report, setReport] = useState(false);
   useEffect(() => {
-    if (!p.preview)
+    if (!p.preview && config.writeEnabled != null && !config.community)
       api(`/places/${p.id}/reviews`)
         .then(setReviews)
         .catch((e) => setError(e.message));
-  }, [p.id,config?.community]);
+  }, [p.id, config.community, config.writeEnabled]);
+  const reviewCount = p.scores?.overall?.count || 0;
+  const locationText = [p.address, p.landmark, p.directions].filter(Boolean).join('\n');
+  const facilities = [['wheelchair','无障碍'],['babycare','母婴空间'],['paper','卫生纸'],['water','洗手水源']]
+    .filter(([key]) => ['yes', 'no'].includes(p[key]));
   return (
     <>
       <PlaceGallery place={p} onUnavailable={onPhotoUnavailable}/>
-      <section className="place-introduction"><div className="section-title"><h2>这一站的看点</h2>{!p.preview&&<button className="text-action" onClick={async()=>{const url=new URL(location.origin);url.searchParams.set('place',p.id);try{await navigator.clipboard.writeText(url.href);notify('地点链接已复制');}catch{notify('复制不可用，可复制浏览器地址栏链接');}}}><LinkSimple size={16}/>复制链接</button>}</div><p>{p.description}</p></section>      {p.preview ? (
+      <section className="place-introduction"><div className="section-title"><h2>地点介绍</h2>{!p.preview&&<button className="text-action" onClick={async()=>{const url=new URL(location.origin);url.searchParams.set('place',p.id);try{await navigator.clipboard.writeText(url.href);notify('地点链接已复制');}catch{notify('复制不可用，可复制浏览器地址栏链接');}}}><LinkSimple size={16}/>复制链接</button>}</div><p>{p.description}</p></section>
+      {p.preview ? (
         <div className="notice">
           这是一张旅行风景示意图，未核实为真实厕所。位置、导航和评分不开放；欢迎提交你亲自到访的地点。
         </div>
       ) : (
         <>
-          <section id="place-directions" className="wayfinding"><div className="section-title"><h2>先认路，再看风景</h2><MapPin size={24}/></div>
-            <dl className="visit-facts"><div><dt>具体位置</dt><dd>{p.address||'详细地址待补充'}</dd></div><div><dt>开放时间</dt><dd>{p.hours||'待核实'}</dd></div><div><dt>费用与门票</dt><dd>{p.fee||'待核实'}</dd></div><div><dt>{p.date?'最近投稿到访':'资料核查'}</dt><dd>{p.date||p.checkedAt||'日期待补充'}</dd></div></dl>
-            <div className="route-notes"><h3>入口怎么走</h3>{p.landmark&&<p className="landmark">参考地标：{p.landmark}</p>}<p>{p.directions||'入口路线待补充，请结合原文与现场指示确认。'}</p><button className="outline" onClick={()=>navigator.clipboard.writeText([p.name,p.address,p.landmark,p.directions].filter(Boolean).join('\n')).then(()=>notify('找路说明已复制')).catch(()=>notify('复制不可用，请手动选择文字'))}>复制找路说明</button></div>
-            <div className="facility-list">{[['wheelchair','无障碍'],['babycare','母婴空间'],['paper','卫生纸'],['water','洗手水源']].map(([k,t])=><span key={k}><span>{t}</span><strong>{({yes:'有',no:'无'})[p[k]]||'待核实'}</strong></span>)}</div>
-            <p className="coordinate-note">{p.lat==null?'暂无地图点位，以文字说明找路。':`${p.locationMode==='reference'?'参考地标坐标 · 非厕所入口':'厕所位置'} · WGS84 ${p.lat}, ${p.lng}`}</p>
+          <section id="place-directions" className="wayfinding">
+            <div className="section-title"><h2>位置与入口</h2>{locationText && <button className="text-action" onClick={async () => {
+              try { await navigator.clipboard.writeText(locationText); notify('位置已复制'); }
+              catch { notify('请选中位置文字后复制'); }
+            }}>复制位置</button>}</div>
+            <dl className="visit-facts">
+              <div><dt>地址</dt><dd>{p.address||'详细地址待补充'}</dd></div>
+              {p.hours && <div><dt>开放时间</dt><dd>{p.hours}</dd></div>}
+              {p.fee && <div><dt>费用与门票</dt><dd>{p.fee}</dd></div>}
+              {(p.date || p.checkedAt) && <div><dt>{p.date?'最近到访':'资料核对'}</dt><dd>{p.date||p.checkedAt}</dd></div>}
+            </dl>
+            <div className="route-notes">{p.landmark&&<p className="landmark">参考地标 · {p.landmark}</p>}<p>{p.directions||'入口路线待补充，请留意现场指示。'}</p></div>
+            {!!facilities.length && <div className="facility-list">{facilities.map(([key,label]) => <span key={key}><span>{label}</span><strong>{p[key] === 'yes' ? '有' : '无'}</strong></span>)}</div>}
+            {p.lat != null && p.lng != null && <p className="coordinate-note">{p.locationMode==='reference'?'参考地标坐标':'厕所坐标'} · WGS84 {p.lat}, {p.lng}</p>}
           </section>
           {p.sourceUrl&&<div className="place-source"><span>资料来源</span><a href={p.sourceUrl} target="_blank" rel="noreferrer">{p.publisher||'查看原文'} <ArrowUpRight size={16}/></a><small>历史资料不代表当前卫生与开放状态，出发前请再次确认。</small></div>}
-          <div className="section-title score-heading"><h2>这站，你给几分？</h2><span className="muted">{p.scores?.overall?.count||0} 位有效评价</span></div>          <div id="place-scores" className="scores">
+          <div className="section-title score-heading" id="place-scores"><h2>到访评分</h2>{reviewCount > 0 && <span className="muted">{reviewCount} 位有效评价</span>}</div>
+          {reviewCount ? <div className="scores">
             {Object.entries(labels)
               .filter(([k]) => k !== "overall")
               .map(([k, v]) => (
                 <div key={k}>
-                  <strong>{p.scores[k].average?.toFixed(1) || "—"}</strong>
+                  <strong>{p.scores[k]?.average?.toFixed(1) || "—"}</strong>
                   <span>{v}</span>
                 </div>
               ))}
-          </div>
-          <p className="muted">
-            {p.scores.overall.count} 位有效评价 · 少于 5 位暂不上榜
-          </p>
+          </div> : <p className="muted">还没有到访评分。</p>}
           {config?.community?<CommunityReviews place={p} user={user} api={api} login={login} notify={notify}/>:<>
-          <h3>到访者的真实体验</h3>
+          <section id="place-community" aria-label="到访记录">
+          <h2>到访记录</h2>
           {reviews.length ? (
             reviews.map((r) => (
               <article className="review" key={r.id}>
@@ -891,7 +817,7 @@ function Detail({ place: p, user, image, notify, login, config, onPhotoUnavailab
               登录后评分与留言 <ArrowRight />
             </button>
           )}
-          </>}
+          </section></>}
           <button className="report-button" onClick={() => setReport(!report)}>
             <Flag />
             举报 / 信息纠错
