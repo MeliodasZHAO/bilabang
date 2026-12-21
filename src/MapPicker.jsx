@@ -45,19 +45,19 @@ export default function MapPicker({value,onChange,config={}}){
   },()=>{if(map.current===requestedMap&&request===locationRequest.current){setLocating(false);setError('未能获取当前位置。请检查定位权限，或搜索城市后手动选点。');}},{enableHighAccuracy:true,timeout:10000,maximumAge:30000});
  }
  function retryMap(){setError('');if(tileLayer.current)tileLayer.current.redraw();else setReload(n=>n+1);}
- return <section className="location-picker"><div className="location-heading"><MapPin size={22}/><div><strong>把入口标在地图上</strong><p>没有现成地图标记也可以添加，点击地图或拖动标记即可。</p></div></div>
+ return <section className="location-picker"><div className="location-heading"><MapPin size={22}/><strong>地图点位</strong></div>
   {!open?<button type="button" className="outline" onClick={()=>setOpen(true)}>{value.locationMode!=='text'&&valid(value.lat,value.lng)?'查看 / 调整地图位置':'打开地图选点'}</button>:<>
    <div className="map-search"><input aria-label="地图城市搜索" placeholder="搜索城市移动地图，如 Paris、Tokyo" value={search} onChange={e=>changeSearch(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();find();}}}/><button type="button" className="outline" onClick={find} disabled={!ready||searching||!search.trim()}><MagnifyingGlass size={18}/>{searching?'查找中':'查找城市'}</button></div>
    {results.length>0&&<div className="map-results">{results.map(r=><button type="button" key={r.id} onClick={()=>{registerRegions(r.path||[r]);map.current?.setView([r.lat,r.lng],r.level==='country'?4:13);setResults([]);setSearch(r.name);setSearched(false);}}><strong>{r.name}</strong><small>{r.path?.map(n=>n.name).join(' / ')}</small></button>)}</div>}
-   {searched&&!searching&&results.length===0?<p className="map-message" role="status">目录中未找到可定位的城市，可尝试英文名、选择上级地区，或直接拖动地图。</p>:<small className="muted">搜索用于定位城市范围；请继续在地图上找到并点击实际入口。</small>}
+   {searched&&!searching&&results.length===0&&<p className="map-message" role="status">没找到这个城市，可试试英文名或拖动地图。</p>}
    <div className="map-canvas" ref={box} aria-label="选点地图，用方向键移动地图，或输入下方经纬度"/>
    {error&&<p className="map-message" role="status">{error}</p>}
    <div className="map-tools"><button type="button" disabled={!ready||locating} onClick={locate}><Crosshair size={18}/>{locating?'正在定位…':'使用当前位置'}</button><button type="button" onClick={retryMap}><ArrowCounterClockwise size={17}/>重新加载</button></div>
-   <div className="map-point-summary"><strong>{point?`${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`:'尚未选择位置'}</strong><span>{point?'还未写入表单，请确认位置性质。':'点击地图放置标记，或使用下方手动坐标。'}</span></div>
+   <div className="map-point-summary"><strong>{point?`${point.lat.toFixed(6)}, ${point.lng.toFixed(6)}`:'在地图上点击一个点'}</strong></div>
    <div className="map-point-kind">{[['precise','厕所入口','已确认的实际入口'],['reference','附近地标','还需补充从这里走到厕所的路线']].map(([v,t,h])=><label key={v}><input type="radio" name={radioName} checked={kind===v} onChange={()=>setKind(v)}/><span><strong>{t}</strong><small>{h}</small></span></label>)}</div>
-   <p className="muted">所属地区：{regionLabel(value.regionId)||'尚未选择'}。选点不会自动修改行政地区，请与上方地区核对。</p>
+   {value.regionId&&<p className="muted">请核对所属地区 · {regionLabel(value.regionId)}</p>}
    <div className="map-actions"><button type="button" className="outline" onClick={()=>setOpen(false)}>取消选点</button><button type="button" className="primary" disabled={!ready||!point} onClick={()=>{onChange({...point,locationMode:kind});setOpen(false);}}>使用这个位置</button></div>
-   <small className="map-privacy">底图由 OpenStreetMap 提供；设备定位仅在点击后获取。城市搜索在本站目录查询，未收录的入口请手动选点。</small>
+   <small className="map-privacy">底图由 OpenStreetMap 提供。点击「使用当前位置」后才会请求设备定位。</small>
   </>}
  </section>;
 }

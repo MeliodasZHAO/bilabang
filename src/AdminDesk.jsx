@@ -7,7 +7,7 @@ import SubmissionPreview from './SubmissionPreview.jsx';
 import AdminAccounts from './AdminAccounts.jsx';
 const statusNames={pending:'待审核',approved:'已公开',rejected:'已拒绝 / 下架',resolved:'已处理'};
 const tabs={places:'地点投稿',reviews:'评价审核',reports:'举报纠错'};
-export default function AdminDesk({user,api,notify,refresh,onAdd,onOpen,accountRules}){
+export default function AdminDesk({user,api,notify,refresh,onAdd,onOpen,onLogin,accountRules}){
  const [data,setData]=useState(null),[tab,setTab]=useState('places'),[status,setStatus]=useState('pending'),[query,setQuery]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(false),[busy,setBusy]=useState(false),[expanded,setExpanded]=useState(null),[editing,setEditing]=useState(null),[notes,setNotes]=useState({});
  async function load(){setLoading(true);try{const next=await api('/admin');setData(next);setError('');return true;}catch(e){setError(e.message);return false;}finally{setLoading(false);}}
  useEffect(()=>{if(user?.role==='admin')load();},[user?.id]);
@@ -16,11 +16,11 @@ export default function AdminDesk({user,api,notify,refresh,onAdd,onOpen,accountR
   try{const result=await api(`/admin/${type}/${encodeURIComponent(record.id)}`,{method:'POST',body:{status:nextStatus,version:record.version,reason:notes[record.id]?.reason||'',internalNote:notes[record.id]?.internalNote||''}});setData(old=>({...old,[type]:old[type].map(r=>r.id===record.id?{...r,status:nextStatus,version:result.version??r.version}:r)}));notify('已更新为'+statusNames[nextStatus]);await refresh();}
   catch(e){setError(e.message);}finally{setBusy(false);}
  }
- if(user?.role!=='admin')return <main className="empty">请使用管理员账号登录。</main>;
+ if(user?.role!=='admin')return <main className="empty directory-empty"><h1>内容审核</h1><p>{user ? '当前账号没有审核权限。' : '请使用管理员账号登录。'}</p>{!user&&<button className="outline" onClick={onLogin}>登录</button>}</main>;
  const records=data?.[tab]||[];
  const placeFor=r=>data?.places.find(p=>p.id===r.place_id);
  const filtered=records.filter(r=>(status==='all'||r.status===status)&&[r.name,r.description,r.text,r.reason,r.address,placeFor(r)?.name].filter(Boolean).join(' ').toLowerCase().includes(query.trim().toLowerCase()));
- return <main className="admin-desk"><div className="section-heading"><div><div className="eyebrow">COMMUNITY DESK</div><h2>认真对待每一份分享。</h2></div><button className="primary" onClick={onAdd}>添加厕所</button></div>
+ return <main className="admin-desk"><div className="section-heading"><h1>内容审核</h1><button className="primary" onClick={onAdd}>添加厕所</button></div>
  <div className="tabs" role="group" aria-label="审核类型">{Object.entries(tabs).map(([key,label])=><button disabled={busy} key={key} className={tab===key?'selected':''} aria-pressed={tab===key} onClick={()=>{setTab(key);setStatus('pending');setExpanded(null);setQuery('');}}>{label} · {data?.[key]?.filter(r=>r.status==='pending').length||0}</button>)}{accountRules&&<button disabled={busy} className={tab==='accounts'?'selected':''} aria-pressed={tab==='accounts'} onClick={()=>setTab('accounts')}>账号管理</button>}</div>
  {tab==='accounts'?<AdminAccounts api={api} notify={notify}/>:<>
  <div className="admin-filters"><label>处理状态<Select aria-label="处理状态" value={status} onChange={e=>setStatus(e.target.value)}><option value="pending">待审核</option><option value="all">全部状态</option>{(tab==='reports'?['resolved']:['approved','rejected']).map(s=><option key={s} value={s}>{statusNames[s]}</option>)}</Select></label><label>搜索内容<input value={query} placeholder="地点名、地址、评价或举报内容" onChange={e=>setQuery(e.target.value)}/></label><button disabled={busy||loading} onClick={load}>{loading?'刷新中…':'刷新列表'}</button></div>
