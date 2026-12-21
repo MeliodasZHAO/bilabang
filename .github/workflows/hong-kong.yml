@@ -2,6 +2,10 @@ name: Hong Kong backend
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - ".github/monitor/**"
+      - ".github/workflows/site-watch.yml"
+      - ".github/workflows/hong-kong.yml"
   workflow_dispatch:
 permissions:
   contents: read

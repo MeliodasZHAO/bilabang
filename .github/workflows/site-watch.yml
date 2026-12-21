@@ -1,0 +1,66 @@
+name: Website health
+on:
+  schedule:
+    - cron: '46 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: external-site-health
+  cancel-in-progress: false
+jobs:
+  browser:
+    if: github.repository == 'MeliodasZHAO/bilabang' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/monitor
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Test ranking, QA events and mobile and desktop search
+        run: |
+          set -euo pipefail
+          npm install --prefix "$RUNNER_TEMP/watch" --ignore-scripts --no-fund --no-audit playwright-core@1.62.1
+          export NODE_PATH="$RUNNER_TEMP/watch/node_modules"
+          node .github/monitor/verify.cjs || { sleep 30; node .github/monitor/verify.cjs; }
+  scheduler:
+    if: github.repository == 'MeliodasZHAO/bilabang' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Check server heartbeat without reading visitor data
+        env:
+          HOST: ${{ secrets.HK_SSH_HOST }}
+          KEY: ${{ secrets.HK_SSH_PRIVATE_KEY }}
+          HOSTS: ${{ secrets.HK_SSH_KNOWN_HOSTS }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$RUNNER_TEMP"
+          trap 'rm -f key hosts' EXIT
+          printf '%s\n' "$KEY" >key
+          printf '%s\n' "$HOSTS" >hosts
+          unset KEY HOSTS
+          for attempt in 1 2; do
+            ssh -T -i key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=hosts -o BatchMode=yes -o ConnectTimeout=15 "bilabang@$HOST" 'python3 -' <<'PY' && exit 0
+          import json,time,sys
+          from pathlib import Path
+          reports=Path.home()/'site-care/reports'
+          failed=False
+          for task,age in [('health',1800),('refresh',28800),('weekly',691200)]:
+              try:
+                  row=json.loads((reports/(task+'.json')).read_text())
+                  ok=row['ok'] is True and -60<=time.time()-row['updated']<=age
+              except (OSError,KeyError,ValueError,TypeError):
+                  ok=False
+              print(task,'OK' if ok else 'overdue or failed')
+              failed=failed or not ok
+          sys.exit(int(failed))
+          PY
+            if [ "$attempt" = 1 ]; then sleep 30; fi
+          done
+          exit 1
