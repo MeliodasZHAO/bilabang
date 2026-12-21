@@ -47,7 +47,7 @@ jobs:
           unset KEY HOSTS
           for attempt in 1 2; do
             ssh -T -i key -o StrictHostKeyChecking=yes -o UserKnownHostsFile=hosts -o BatchMode=yes -o ConnectTimeout=15 "bilabang@$HOST" 'python3 -' <<'PY' && exit 0
-          import json,time,sys
+          import json,time,sys,os,stat,subprocess
           from pathlib import Path
           reports=Path.home()/'site-care/reports'
           failed=False
@@ -62,15 +62,24 @@ jobs:
               print(task,'OK' if ok else 'overdue or failed')
               failed=failed or not ok
           summary=Path('/var/lib/bilabang-summary')
-          if summary.is_dir():
-              for days in (7,14):
-                  try:
-                      data=(summary/(str(days)+'.md')).stat()
-                      fresh=data.st_size>0 and time.time()-data.st_mtime<9000
-                  except OSError:
-                      fresh=False
-                  print('Aggregate report',days,'days','OK' if fresh else 'missing or stale')
-                  failed=failed or not fresh
+          # Never print visitor data, source names, or traffic figures in the public workflow.
+          timer='bilabang-summary.timer'
+          for operation in ('is-enabled','is-active'):
+              state=subprocess.run(['systemctl',operation,'--quiet',timer],timeout=10)
+              failed=failed or state.returncode!=0
+              print('Hourly report timer',operation,'OK' if state.returncode==0 else 'failed')
+          for days in (7,14):
+              try:
+                  report=summary/(str(days)+'.md')
+                  data=report.lstat()
+                  fresh=(stat.S_ISREG(data.st_mode) and data.st_size>0 and
+                         -60<=time.time()-data.st_mtime<5400 and
+                         os.access(report,os.R_OK) and not os.access(report,os.W_OK) and
+                         not os.access(summary,os.W_OK) and not data.st_mode & 0o007)
+              except OSError:
+                  fresh=False
+              print('Aggregate report',days,'days','OK' if fresh else 'check freshness or permissions')
+              failed=failed or not fresh
           sys.exit(int(failed))
           PY
             if [ "$attempt" = 1 ]; then sleep 30; fi
