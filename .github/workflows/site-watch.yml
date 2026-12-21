@@ -55,10 +55,22 @@ jobs:
               try:
                   row=json.loads((reports/(task+'.json')).read_text())
                   ok=row['ok'] is True and -60<=time.time()-row['updated']<=age
+                  if task=='weekly' and row.get('review',0):
+                      print('::warning::One or more external videos require review from another location. See the private weekly report.')
               except (OSError,KeyError,ValueError,TypeError):
                   ok=False
               print(task,'OK' if ok else 'overdue or failed')
               failed=failed or not ok
+          summary=Path('/var/lib/bilabang-summary')
+          if summary.is_dir():
+              for days in (7,14):
+                  try:
+                      data=(summary/(str(days)+'.md')).stat()
+                      fresh=data.st_size>0 and time.time()-data.st_mtime<9000
+                  except OSError:
+                      fresh=False
+                  print('Aggregate report',days,'days','OK' if fresh else 'missing or stale')
+                  failed=failed or not fresh
           sys.exit(int(failed))
           PY
             if [ "$attempt" = 1 ]; then sleep 30; fi
